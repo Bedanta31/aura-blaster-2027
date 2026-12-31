@@ -1,8 +1,11 @@
 (()=>{'use strict';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const REDEEM_CODES=['ADD_REDEEM_CODE_1','ADD_REDEEM_CODE_2','ADD_REDEEM_CODE_3'];
-// Replace names, UIDs and answer indexes before the event.
-const GUILD=[{q:'Who is the richest player in our guild?',o:[['PLAYER NAME 1','UID_1'],['PLAYER NAME 2','UID_2'],['PLAYER NAME 3','UID_3'],['PLAYER NAME 4','UID_4']],a:0},{q:'Which player matches this guild clue?',o:[['PLAYER NAME 1','UID_1'],['PLAYER NAME 2','UID_2'],['PLAYER NAME 3','UID_3'],['PLAYER NAME 4','UID_4']],a:1},{q:'Who is our guild legend?',o:[['PLAYER NAME 1','UID_1'],['PLAYER NAME 2','UID_2'],['PLAYER NAME 3','UID_3'],['PLAYER NAME 4','UID_4']],a:2}];
+const REDEEM_CODES=['ADD_REDEEM_CODE_1','ADD_REDEEM_CODE_2','ADD_REDEEM_CODE_3','ADD_REDEEM_CODE_4','ADD_REDEEM_CODE_5'];
+const GUILD=[
+ {q:'Who is the richest player in AURA BLASTER?',o:[['UID 5114792150','5114792150'],['UID 1100053305','1100053305'],['UID 1259318230','1259318230'],['UID 3018377528','3018377528']],a:0},
+ {q:'What is our real guild name?',o:[['AURA BLASTER','GUILD'],['AURA FORCE','FAKE'],['AURA LEGENDS','FAKE'],['BLASTER SQUAD','FAKE']],a:0},
+ {q:'Who is the guild leader of AURA BLASTER?',o:[['Farex','LEADER'],['Rex','FAKE'],['Blaze','FAKE'],['Shadow','FAKE']],a:0}
+];
 const firebaseConfig={apiKey:"AIzaSyAodkc4kiGGreIBv1I5vojyPD3ya4e-MRM",authDomain:"aura-blaster-2027.firebaseapp.com",databaseURL:"https://aura-blaster-2027-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"aura-blaster-2027",storageBucket:"aura-blaster-2027.firebasestorage.app",messagingSenderId:"628397622279",appId:"1:628397622279:web:a937217d103ebfa54a96a2",measurementId:"G-9JMK1ZRWZ4"};
 const app=firebase.initializeApp(firebaseConfig),auth=firebase.auth(),db=firebase.database(),playersRef=db.ref('event2027/players');
 const RESULT_AT=Date.parse('2027-01-01T00:15:00+05:30');
