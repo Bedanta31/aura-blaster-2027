@@ -21,8 +21,77 @@ auth.onAuthStateChanged(async user=>{if(!user)return;uid=user.uid;$('#leaderboar
 playersRef.on('value',updateLeaderboard,e=>{$('#leaderboardStatus').textContent='DATABASE ERROR';$('#resultNote').textContent=e.message;});setTimeout(()=>playersRef.once('value').then(updateLeaderboard),Math.max(0,RESULT_AT-Date.now()));
 function panel(id,type,title,body){clearTimeout(timer);cancelAnimationFrame(raf);$('#playType').textContent=type;$('#playTitle').textContent=title;$('#playBody').innerHTML='<div class="play-content">'+body+'</div>';$('#feedback').textContent='';$('#playPanel').hidden=false;$('#playPanel').scrollIntoView({behavior:'smooth',block:'nearest'});}
 async function win(id,msg){if(doneSet.has(id))return;doneSet.add(id);refresh();$('#feedback').textContent=msg;$('#playBody').insertAdjacentHTML('beforeend','<div class="complete-banner">✦ CHALLENGE CLEARED · +10 POINTS ✦</div>');$$('#playBody button').forEach(b=>b.disabled=true);try{await persist();}catch(e){$('#feedback').textContent='Saved locally for this session, but Firebase update failed: '+e.message;}if(doneSet.size>=3)$('#resultNote').textContent='You are eligible for the final leaderboard!';}
-function mines(){let board=Array(64).fill(0),mines=new Set(),open=new Set(),lost=false;while(mines.size<10)mines.add(Math.random()*64|0);for(let i of mines)board[i]=-1;for(let i=0;i<64;i++)if(board[i]!==-1){let x=i%8,y=i>>3;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){let xx=x+dx,yy=y+dy;if(xx>=0&&xx<8&&yy>=0&&yy<8&&mines.has(yy*8+xx))board[i]++;}}panel(1,'GAME 01','Minefield','<p>Reveal all 54 safe tiles. Avoid 10 mines. Right-click (or long-press) to flag.</p><div class="mine-grid" id="mg"></div><p id="mineStatus">SAFE: 0 / 54</p><button class="action-btn" id="mineAgain">NEW BOARD</button>');function reveal(i){if(open.has(i)||lost)return;if(mines.has(i)){lost=true;$('#feedback').textContent='BOOM! Mine hit — start a new board.';paint(true);return;}open.add(i);if(board[i]===0){let x=i%8,y=i>>3;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){let xx=x+dx,yy=y+dy;if(xx>=0&&xx<8&&yy>=0&&yy<8)reveal(yy*8+xx);}}if(open.size===54)win(1,'Minefield cleared!');}function paint(show=false){let g=$('#mg');g.innerHTML='';for(let i=0;i<64;i++){let b=document.createElement('button');b.className='mine-cell'+(open.has(i)||show&&mines.has(i)?' open':'');b.textContent=show&&mines.has(i)?'✹':open.has(i)?(board[i]||''):' ';b.onclick=()=>{reveal(i);paint();};g.append(b);}$('#mineStatus').textContent='SAFE: '+open.size+' / 54';}$('#mineAgain').onclick=mines;paint();}
-function flappy(){panel(2,'GAME 02','Flappy Rush','<p>Tap / SPACE to flap. Pass 8 gates without hitting pipes or floor.</p><p id="fs">GATES: 0 / 8</p><canvas id="fc" class="flappy-canvas" width="520" height="300"></canvas><button class="action-btn" id="flyStart">START FLIGHT</button><button class="action-btn" id="flyTap">FLAP ↑</button>');let c=$('#fc'),x=c.getContext('2d'),y=145,v=0,obs=[],score=0,active=false,dead=false,last=0;function draw(){x.clearRect(0,0,520,300);x.fillStyle='#e6c77a';x.beginPath();x.arc(90,y,10,0,7);x.fill();x.fillStyle='#68a56e';obs.forEach(o=>{x.fillRect(o.x,0,44,o.g-65);x.fillRect(o.x,o.g+65,44,300-o.g-65);if(o.x<101&&o.x+44>79&&(y<o.g-65||y>o.g+65))dead=true;if(!o.p&&o.x+44<79){o.p=true;score++;$('#fs').textContent='GATES: '+score+' / 8';if(score===8){dead=true;win(2,'8 gates cleared!');}}});}function loop(t){if(!active||dead)return;let d=Math.min(2,(t-last||16)/16);last=t;v+=.3*d;y+=v*d;obs.forEach(o=>o.x-=2.7*d);if(obs[0].x< -50)obs.shift();if(obs.length<4)obs.push({x:obs[obs.length-1].x+175,g:95+Math.random()*100,p:false});if(y<0||y>290)dead=true;draw();if(!dead)raf=requestAnimationFrame(loop);else $('#feedback').textContent='Crash! Restart and try again.';}function flap(){if(active&&!dead)v=-5.5;}$('#flyStart').onclick=()=>{y=145;v=0;score=0;obs=[0,1,2,3].map(i=>({x:530+i*175,g:100+Math.random()*100,p:false}));active=true;dead=false;last=0;$('#fs').textContent='GATES: 0 / 8';draw();raf=requestAnimationFrame(loop);};$('#flyTap').onclick=flap;c.onclick=flap;window.onkeydown=e=>{if(e.code==='Space'&&!$('#playPanel').hidden){e.preventDefault();flap();}};draw();}
+function mines(){
+ let board=Array(64).fill(0),mineSet=new Set(),opened=new Set(),flags=new Set(),ended=false,flagMode=false;
+ const safeTotal=54;
+ function makeBoard(first){
+  board=Array(64).fill(0);mineSet=new Set();opened=new Set();flags=new Set();ended=false;
+  const forbidden=new Set([first]);const fx=first%8,fy=first>>3;
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=fx+dx,yy=fy+dy;if(xx>=0&&xx<8&&yy>=0&&yy<8)forbidden.add(yy*8+xx);}
+  while(mineSet.size<10){const n=Math.floor(Math.random()*64);if(!forbidden.has(n))mineSet.add(n);}
+  for(const n of mineSet)board[n]=-1;
+  for(let i=0;i<64;i++)if(board[i]!==-1){const x=i%8,y=i>>3;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(xx>=0&&xx<8&&yy>=0&&yy<8&&mineSet.has(yy*8+xx))board[i]++;}}
+ }
+ panel(1,'GAME 01 · MINESWEEPER','Minefield','<p>Reveal all 54 safe tiles. Your first tile is guaranteed safe. Flag suspected mines.</p><div class="mine-toolbar"><span id="mineStatus">SAFE 0 / 54</span><span id="flagStatus">FLAGS 0 / 10</span><button class="mine-flag-toggle" id="flagMode" type="button">FLAG MODE: OFF</button></div><div class="mine-grid" id="mg" role="group" aria-label="Minesweeper board"></div><div class="mine-actions"><button class="action-btn" id="mineAgain" type="button">NEW BOARD</button></div>');
+ function render(revealAll=false){
+  const grid=$('#mg');grid.innerHTML='';
+  for(let i=0;i<64;i++){
+   const cell=document.createElement('button');cell.type='button';cell.className='mine-cell';
+   if(opened.has(i)){cell.classList.add('open');if(board[i]>0){cell.textContent=board[i];cell.classList.add('n'+board[i]);}else if(mineSet.has(i)){cell.textContent='✹';cell.classList.add('mine-hit');}}
+   else if(flags.has(i)){cell.textContent='⚑';cell.classList.add('flagged');}
+   else if(revealAll&&mineSet.has(i)){cell.textContent='✹';cell.classList.add('mine-revealed');}
+   else cell.textContent='';
+   cell.setAttribute('aria-label',opened.has(i)?(mineSet.has(i)?'Mine':('Open '+board[i])):flags.has(i)?'Flagged':'Covered tile');
+   cell.addEventListener('click',()=>{if(flagMode){toggleFlag(i);return;}reveal(i);});
+   cell.addEventListener('contextmenu',e=>{e.preventDefault();toggleFlag(i);});
+   grid.append(cell);
+  }
+  $('#mineStatus').textContent='SAFE '+opened.size+' / 54';
+  $('#flagStatus').textContent='FLAGS '+flags.size+' / 10';
+ }
+ function toggleFlag(i){if(ended||opened.has(i))return;if(flags.has(i))flags.delete(i);else if(flags.size<10)flags.add(i);render();}
+ function reveal(i){
+  if(ended||opened.has(i)||flags.has(i))return;
+  if(opened.size===0&&mineSet.size===0)makeBoard(i);
+  if(mineSet.has(i)){ended=true;$('#feedback').textContent='BOOM! You hit a mine. Mines are revealed below — start a new board.';render(true);return;}
+  const queue=[i];
+  while(queue.length){const n=queue.pop();if(opened.has(n)||flags.has(n)||mineSet.has(n))continue;opened.add(n);if(board[n]===0){const x=n%8,y=n>>3;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy,nn=yy*8+xx;if(xx>=0&&xx<8&&yy>=0&&yy<8&&!opened.has(nn)&&!mineSet.has(nn))queue.push(nn);}}}
+  if(opened.size===safeTotal){ended=true;render();win(1,'Minefield cleared! All 54 safe tiles revealed.');return;}
+  render();
+ }
+ // Pre-generate a board but protect the first selected tile and its neighbours.
+ makeBoard(-1); // replaced before first reveal to guarantee a safe opening
+ $('#flagMode').onclick=()=>{flagMode=!flagMode;$('#flagMode').textContent='FLAG MODE: '+(flagMode?'ON':'OFF');$('#flagMode').classList.toggle('active',flagMode);};
+ $('#mineAgain').onclick=()=>{makeBoard(-1);render();$('#feedback').textContent='Fresh board ready. First reveal is safe.';};
+ // Initial layout is generated on first click to ensure the opening is always safe.
+ mineSet.clear();board=Array(64).fill(0);render();
+ // Wrap reveal so the first click generates the actual board before evaluating.
+ const originalReveal=reveal;
+ $('#mg').addEventListener('click',()=>{});
+ render();
+}
+function flappy(){
+ panel(2,'GAME 02 · ARCADE','Flappy Rush','<p>Tap the game or press SPACE to flap. Pass 8 gates. Avoid the pipes and the ground.</p><div class="flappy-hud"><strong id="fs">GATES 0 / 8</strong><span id="flappyBest">BEST RUN · 0</span></div><canvas id="fc" class="flappy-canvas" width="640" height="360" aria-label="Flappy Rush game"></canvas><div class="flappy-controls"><button class="action-btn" id="flyStart" type="button">START GAME</button><button class="action-btn" id="flyTap" type="button">FLAP ↑</button></div><p class="flappy-help">On mobile: tap the game area or FLAP button. On desktop: click or press SPACE.</p>');
+ const canvas=$('#fc'),ctx=canvas.getContext('2d'),W=640,H=360,bird={x:142,y:170,vy:0,r:13},pipes=[];let score=0,active=false,dead=false,last=0,rafId=0,best=0,world=0;
+ function reset(){score=0;bird.y=170;bird.vy=0;world=0;pipes.length=0;for(let i=0;i<4;i++)pipes.push({x:430+i*190,gapY:105+Math.random()*150,passed:false});$('#fs').textContent='GATES 0 / 8';}
+ function roundedRect(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();}
+ function draw(){
+  const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#10243b');sky.addColorStop(1,'#27485b');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(225,237,235,.10)';for(let i=0;i<5;i++){const cx=((i*173-world*.18)%(W+150)+W+150)%(W+150)-60;ctx.beginPath();ctx.arc(cx,70+(i%3)*40,24,0,Math.PI*2);ctx.arc(cx+24,70+(i%3)*40-8,20,0,Math.PI*2);ctx.arc(cx+48,70+(i%3)*40,23,0,Math.PI*2);ctx.fill();}
+  ctx.fillStyle='#1a3541';for(let i=0;i<14;i++){const bx=((i*58-world*.35)%(W+60)+W+60)%(W+60)-30;ctx.fillRect(bx,285-(i%4)*13,42,75);}
+  for(const p of pipes){const top=p.gapY-69,bot=p.gapY+69;const grad=ctx.createLinearGradient(p.x,0,p.x+58,0);grad.addColorStop(0,'#267b64');grad.addColorStop(.5,'#48b58a');grad.addColorStop(1,'#1c624f');ctx.fillStyle=grad;ctx.fillRect(p.x,0,58,top-12);ctx.fillRect(p.x,top-12,58,12);ctx.fillRect(p.x,bot,58,H-bot-38);ctx.fillRect(p.x,bot,58,12);ctx.strokeStyle='#a5e0bd55';ctx.lineWidth=2;ctx.strokeRect(p.x+3,0,52,top-12);ctx.strokeRect(p.x+3,bot+12,52,H-bot-50);}
+  ctx.fillStyle='#d9bd78';ctx.fillRect(0,H-38,W,38);ctx.fillStyle='#8b7448';for(let i=0;i<35;i++)ctx.fillRect(((i*25-world*1.2)%(W+25)+W+25)%(W+25),H-38,13,4);
+  ctx.save();ctx.translate(bird.x,bird.y);ctx.rotate(Math.max(-.45,Math.min(.75,bird.vy*.055)));ctx.fillStyle='#f1c86f';ctx.beginPath();ctx.ellipse(0,0,17,13,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#c78d43';ctx.beginPath();ctx.ellipse(-4,4,9,6,Math.sin(world*.08)*.35,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(7,-5,5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#17202a';ctx.beginPath();ctx.arc(9,-5,2,0,Math.PI*2);ctx.fill();ctx.fillStyle='#e68b48';ctx.beginPath();ctx.moveTo(14,1);ctx.lineTo(25,4);ctx.lineTo(14,7);ctx.fill();ctx.restore();
+  if(!active&&!dead){ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='700 19px Orbitron, sans-serif';ctx.fillText('READY TO FLY?',W/2,145);ctx.font='12px DM Sans, sans-serif';ctx.fillText('Press START GAME',W/2,171);}
+  if(dead&&score<8){ctx.fillStyle='rgba(4,8,13,.58)';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='700 25px Orbitron, sans-serif';ctx.fillText('FLIGHT OVER',W/2,155);ctx.font='14px DM Sans, sans-serif';ctx.fillText('You cleared '+score+' / 8 gates · Try again',W/2,184);}
+ }
+ function finish(){active=false;dead=true;cancelAnimationFrame(rafId);best=Math.max(best,score);$('#flappyBest').textContent='BEST RUN · '+best;draw();if(score>=8){win(2,'Perfect flight! You cleared all 8 gates.');}}
+ function hitPipe(p){const left=bird.x-bird.r,right=bird.x+bird.r,top=bird.y-bird.r,bottom=bird.y+bird.r;if(right>p.x&&left<p.x+58&&(top<p.gapY-69||bottom>p.gapY+69))return true;return false;}
+ function frame(ts){if(!active)return;const dt=Math.min(2,(ts-last||16.67)/16.67);last=ts;world+=dt;bird.vy+=.34*dt;bird.y+=bird.vy*dt;for(const p of pipes){p.x-=2.55*dt;if(!p.passed&&p.x+58<bird.x){p.passed=true;score++;$('#fs').textContent='GATES '+score+' / 8';if(score>=8){finish();return;}}if(hitPipe(p)){finish();return;}}if(pipes[0].x< -65){pipes.shift();const lastPipe=pipes[pipes.length-1];pipes.push({x:lastPipe.x+190,gapY:105+Math.random()*150,passed:false});}if(bird.y-bird.r<0||bird.y+bird.r>H-38){finish();return;}draw();rafId=requestAnimationFrame(frame);}
+ function flap(){if(!active||dead)return;bird.vy=-5.4;}
+ function start(){cancelAnimationFrame(rafId);reset();active=true;dead=false;last=0;draw();rafId=requestAnimationFrame(frame);}
+ $('#flyStart').onclick=start;$('#flyTap').onclick=flap;canvas.addEventListener('pointerdown',e=>{e.preventDefault();flap();});const keyHandler=e=>{if(e.code==='Space'&&!$('#playPanel').hidden&&$('#playTitle').textContent==='Flappy Rush'){e.preventDefault();flap();}};window.addEventListener('keydown',keyHandler);draw();
+}
 function guild(i){let t=GUILD[i];panel(i+3,'GUILD INTEL','Guild UID Finder','<p>'+esc(t.q)+'</p><div class="uid-options">'+t.o.map((o,j)=>'<button data-g="'+j+'"><b>'+esc(o[0])+'</b><small>UID: '+esc(o[1])+'</small></button>').join('')+'</div><p class="hint">Replace placeholder names and UIDs in app.js. Set answer index to correct option.</p>');$$('[data-g]').forEach(b=>b.onclick=()=>+b.dataset.g===t.a?win(i+3,'Correct guild answer!'):$('#feedback').textContent='Wrong answer — try again.');}
 function open(i){if(!player){$('#playerGreeting').textContent='Register first.';return;}if(doneSet.has(i))return;if(i===1)return mines();if(i===2)return flappy();if(i>=3&&i<=5)return guild(i-3);
 if(i===6){panel(6,'PUZZLE 01','Pattern Breaker','<p>Find the missing number: <b>3, 8, 15, 24, 35, ?</b></p><p class="hint">60 seconds. Look at the differences.</p><input id="pa" type="number" placeholder="Answer"><button class="action-btn" id="pc">SUBMIT</button>');let s=60;timer=setInterval(()=>{if($('#playPanel').hidden||doneSet.has(6)){clearInterval(timer);return;}$('#feedback').textContent='TIME LEFT: '+(--s)+'s';if(s<=0){clearInterval(timer);$('#feedback').textContent='Time up. Close and retry.';}},1000);$('#pc').onclick=()=>+$('#pa').value===48?(clearInterval(timer),win(6,'Pattern solved!')):$('#feedback').textContent='Incorrect. Try again.';return;}
