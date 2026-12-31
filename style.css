@@ -24,3 +24,9 @@
 @keyframes heroPlayFloat{0%,100%{translate:0 0;rotate:-5deg}50%{translate:0 -18px;rotate:5deg}}
 .hero h1,.hero .eyebrow,.hero .hero-copy,.hero .prize,.hero .primary-btn,.hero .stats,.hero .hero-logo{position:relative;z-index:1}
 @media(max-width:650px){.hero-play-mark{width:clamp(160px,58vw,240px);top:38%;opacity:.14}}
+
+/* Vercel mark in the site header */
+.topbar-right{display:flex;align-items:center;gap:18px}
+.vercel-brand{display:inline-flex;align-items:center;gap:6px;color:#e8e8ea;font:700 9px 'DM Sans',sans-serif;letter-spacing:1.5px;opacity:.78}
+.vercel-brand img{width:15px;height:15px;display:block}
+@media(max-width:520px){.topbar-right{gap:10px}.vercel-brand{font-size:8px;letter-spacing:1px}.vercel-brand img{width:13px;height:13px}}
