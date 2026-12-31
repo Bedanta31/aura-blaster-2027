@@ -30,3 +30,5 @@
 .vercel-brand{display:inline-flex;align-items:center;gap:6px;color:#e8e8ea;font:700 9px 'DM Sans',sans-serif;letter-spacing:1.5px;opacity:.78}
 .vercel-brand img{width:15px;height:15px;display:block}
 @media(max-width:520px){.topbar-right{gap:10px}.vercel-brand{font-size:8px;letter-spacing:1px}.vercel-brand img{width:13px;height:13px}}
+
+#winnerReward{margin-top:18px;padding:20px;border:1px solid #d6b76a66;background:linear-gradient(145deg,#191b22,#0b0d12);text-align:center}#winnerReward h3{margin:8px 0;color:#f2d58a}#winnerReward code{display:block;margin:14px auto;padding:14px;border:1px solid #d6b76a55;border-radius:10px;color:#f5d98d;font-size:clamp(14px,3vw,20px);letter-spacing:1.5px;overflow-wrap:anywhere;user-select:all}#winnerReward button{margin-top:8px}
