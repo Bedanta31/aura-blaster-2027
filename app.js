@@ -7,7 +7,7 @@ const GUILD=[
 ];
 const firebaseConfig={apiKey:"AIzaSyAodkc4kiGGreIBv1I5vojyPD3ya4e-MRM",authDomain:"aura-blaster-2027.firebaseapp.com",databaseURL:"https://aura-blaster-2027-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"aura-blaster-2027",storageBucket:"aura-blaster-2027.firebasestorage.app",messagingSenderId:"628397622279",appId:"1:628397622279:web:a937217d103ebfa54a96a2",measurementId:"G-9JMK1ZRWZ4"};
 const app=firebase.initializeApp(firebaseConfig),auth=firebase.auth(),db=firebase.database(),playersRef=db.ref('event2027/players_reset_2027_01');
-const RESULT_AT=Date.parse('2027-01-01T00:15:00+05:30');
+const RESULT_AT=Date.parse('2027-01-01T01:00:00+05:30');
 let player='',uid='',doneSet=new Set(),raf=0,timer=0,ranked=[],resultTimer=null,mineBonus=0;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function refresh(){const n=doneSet.size;$('#progressText').textContent=n+' / 9 COMPLETED · '+(n*10+mineBonus)+' PTS';$('#progressPercent').textContent=Math.round(n/9*100)+'%';$('#progressBar').style.width=n/9*100+'%';$('#playerGreeting').textContent=player?'Player: '+player+' · Firebase connected':'Register to begin.';for(let i=1;i<=9;i++){$('#c'+i).classList.toggle('completed',doneSet.has(i));$('#c'+i+' .challenge-btn').disabled=!player||doneSet.has(i)||(i>1&&!doneSet.has(i-1))||Date.now()>=RESULT_AT;$('#c'+i+' .challenge-btn').title=(i>1&&!doneSet.has(i-1))?'Complete challenge '+(i-1)+' to unlock this one':'';}}
