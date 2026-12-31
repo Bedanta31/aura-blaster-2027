@@ -1,6 +1,6 @@
 (()=>{'use strict';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const REDEEM_CODES=['ADD_REDEEM_CODE_1','ADD_REDEEM_CODE_2','ADD_REDEEM_CODE_3','ADD_REDEEM_CODE_4','ADD_REDEEM_CODE_5'];
+const REDEEM_CODES=['7UKBFR4XZ1APSGCC','2MCKTX81AGJVACF3','91N6GP3154M77H3A','11M9KMWK2UEY56H0','FB23ZGR8FEZN3VRP'];
 const GUILD=[
  {q:'Who is the richest player in AURA BLASTER?',o:[['UID 5114792150','5114792150'],['UID 1100053305','1100053305'],['UID 1259318230','1259318230'],['UID 3018377528','3018377528']],a:0},
  {q:'What is our real guild name?',o:[['AURA BLASTER','GUILD'],['AURA FORCE','FAKE'],['AURA LEGENDS','FAKE'],['BLASTER SQUAD','FAKE']],a:0},
